@@ -14,6 +14,10 @@ class MusicCastConnectionException(MusicCastException):
     pass
 
 
+class MusicCastResponseException(MusicCastConnectionException):
+    """A required read was answered with an error response_code."""
+
+
 class MusicCastConfigurationException(MusicCastGroupException):
     pass
 
