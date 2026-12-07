@@ -61,6 +61,7 @@ class FailedPollTest(unittest.IsolatedAsyncioTestCase):
             ("_fetch_distribution_data", "dist/getDistributionInfo", "group_id", "abc123"),
             ("_fetch_func_status", "system/getFuncStatus", "speaker_pattern", 2),
             ("_fetch_clock_data", "clock/getSettings", "alarm_on", True),
+            ("fetch_network_status", "system/getNetworkStatus", "network_name", "Living Room"),
         ]
         for method, path, attr, value in cases:
             with self.subTest(method):
@@ -142,8 +143,7 @@ class FailedSetupReadTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(MusicCastResponseException):  # noqa: PT027
             await device.fetch()
 
-        # The successful network status read stays cached; the failed device info read is asked again.
-        assert yxc.reads.count("system/getNetworkStatus") == 1
+        # The failed device info read isn't cached, so it is asked again.
         assert yxc.reads.count("system/getDeviceInfo") == 2
         assert device.data.network_name == "Living Room"
 
