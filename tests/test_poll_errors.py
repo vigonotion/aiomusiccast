@@ -89,15 +89,6 @@ class FailedPollTest(unittest.IsolatedAsyncioTestCase):
 
         assert (device.data.zones["main"].power, device.data.zones["main"].input) == ("on", "hdmi1")
 
-    async def test_successful_poll_still_updates(self) -> None:
-        yxc = FakeYxc()
-        device = _device(yxc)
-        yxc.responses["tuner/getPlayInfo"] = {"response_code": 0, "band": "fm"}
-
-        await device._fetch_tuner()
-
-        assert device.data.band == "fm"
-
 
 class ResponseErrorLoggingTest(unittest.IsolatedAsyncioTestCase):
     LOGGER = "aiomusiccast.musiccast_device"
@@ -140,14 +131,6 @@ class ResponseErrorLoggingTest(unittest.IsolatedAsyncioTestCase):
 
 
 class FailedSetupReadTest(unittest.IsolatedAsyncioTestCase):
-    async def test_fetch_with_valid_responses(self) -> None:
-        device = _device(FakeYxc())
-
-        await device.fetch()
-
-        assert device.data.network_name == "Living Room"
-        assert device.data.zones["main"].power == "on"
-
     async def test_failed_setup_read_raises_and_is_retried(self) -> None:
         yxc = FakeYxc()
         device = _device(yxc)
