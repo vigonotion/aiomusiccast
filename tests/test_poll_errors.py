@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import unittest
 from typing import Any, cast
 from unittest.mock import AsyncMock
@@ -96,6 +97,46 @@ class FailedPollTest(unittest.IsolatedAsyncioTestCase):
         await device._fetch_tuner()
 
         assert device.data.band == "fm"
+
+
+class ResponseErrorLoggingTest(unittest.IsolatedAsyncioTestCase):
+    LOGGER = "aiomusiccast.musiccast_device"
+
+    async def _poll_tuner(self, device: MusicCastDevice, times: int) -> list[logging.LogRecord]:
+        with self.assertLogs(self.LOGGER, level="DEBUG") as logs:
+            for _ in range(times):
+                await device._fetch_tuner()
+        return logs.records
+
+    async def test_persistent_error_warns_once_per_streak(self) -> None:
+        yxc = FakeYxc()
+        device = _device(yxc)
+        yxc.fail("tuner/getPlayInfo")
+
+        records = await self._poll_tuner(device, 5)
+
+        errors = [record for record in records if "response_code" in record.getMessage()]
+        debug, warning = logging.DEBUG, logging.WARNING
+        assert [record.levelno for record in errors] == [debug, debug, warning, debug, debug]
+        assert "192.0.2.1: tuner/getPlayInfo returned response_code 5" in errors[2].getMessage()
+
+    async def test_recovery_after_warning_is_logged(self) -> None:
+        yxc = FakeYxc()
+        device = _device(yxc)
+        yxc.fail("tuner/getPlayInfo")
+        await self._poll_tuner(device, 3)
+        yxc.responses["tuner/getPlayInfo"] = {"response_code": 0, "band": "fm"}
+
+        with self.assertLogs(self.LOGGER, level="INFO") as logs:
+            await device._fetch_tuner()
+
+        assert logs.output == [f"INFO:{self.LOGGER}:192.0.2.1: tuner/getPlayInfo returned response_code 0 again"]
+        assert device.data.band == "fm"
+
+        # A new streak starts from zero and warns again.
+        yxc.fail("tuner/getPlayInfo")
+        records = await self._poll_tuner(device, 3)
+        assert records[-1].levelno == logging.WARNING
 
 
 class FailedSetupReadTest(unittest.IsolatedAsyncioTestCase):

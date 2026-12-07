@@ -115,6 +115,7 @@ class MusicCastDevice:
         self._func_status: dict[str, Any] | None = None
         self._distribution_info: dict[str, Any] = {}
         self._name_text: dict[str, Any] | None = None
+        self._response_errors: dict[str, int] = {}
 
     @classmethod
     async def check_yamaha_ssdp(cls, location: str, client: ClientSession) -> bool:
@@ -227,12 +228,27 @@ class MusicCastDevice:
         A receiver that is busy or initializing can answer with an error
         response_code and none of the usual fields. Callers then keep
         the data from the previous poll instead of overwriting it with
-        defaults.
+        defaults. A read that keeps failing is logged as a warning once
+        per streak, and at info level when it recovers.
         """
         data: dict[str, Any] = await self.device.request_json(url)
-        if data.get("response_code") != 0:
-            _LOGGER.debug("Ignoring %s (response_code %s), keeping previous data", url, data.get("response_code"))
+        endpoint = url.removeprefix("http://{host}/YamahaExtendedControl/v1/")
+        if (code := data.get("response_code")) != 0:
+            errors = self._response_errors.get(url, 0) + 1
+            self._response_errors[url] = errors
+            # A busy receiver answers like this now and then; warn once a read fails 3 times in a row.
+            level = logging.WARNING if errors == 3 else logging.DEBUG
+            _LOGGER.log(
+                level,
+                "%s: %s returned response_code %s (%d in a row), keeping previous data",
+                self.ip,
+                endpoint,
+                code,
+                errors,
+            )
             return None
+        if self._response_errors.pop(url, 0) >= 3:
+            _LOGGER.info("%s: %s returned response_code 0 again", self.ip, endpoint)
         return data
 
     async def _require_data(self, url: str) -> dict[str, Any]:
