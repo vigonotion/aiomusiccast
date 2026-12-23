@@ -149,9 +149,17 @@ class MusicCastDevice:
                 callback()
             return
 
+        update_func_status = bool((message.get("system") or {}).get("func_status_updated"))
+
         for parameter in message:
             if parameter in ["main", "zone2", "zone3", "zone4"]:
                 new_zone_data = message[parameter]
+
+                if DeviceFeature.PARTY_MODE in self.features and (
+                    "power" in new_zone_data or new_zone_data.get("status_updated")
+                ):
+                    # Party mode turns its target zones on and off.
+                    update_func_status = True
 
                 zone = self.data.zones.get(parameter)
 
@@ -198,8 +206,7 @@ class MusicCastDevice:
         if clock_message and clock_message.get("settings_updated"):
             await self._fetch_clock_data()
 
-        system_message = message.get("system")
-        if system_message and system_message.get("func_status_updated"):
+        if update_func_status:
             await self._fetch_func_status()
 
         for callback in self._callbacks:
@@ -318,8 +325,6 @@ class MusicCastDevice:
         zone = await self.device.request_json(Zone.get_status(zone_id))
         zone_data: MusicCastZoneData = self.data.zones.get(zone_id, MusicCastZoneData())
 
-        self.data.party_enable = zone.get("party_enable")
-
         zone_data.power = zone.get("power")
         zone_data.current_volume = zone.get("volume")
         zone_data.mute = zone.get("mute")
@@ -425,6 +430,11 @@ class MusicCastDevice:
         if DeviceFeature.SPEAKER_PATTERN in self.features:
             raw = self._func_status.get("speaker_pattern")
             self.data.speaker_pattern = int(raw) if raw is not None else None
+
+        if DeviceFeature.PARTY_MODE in self.features:
+            # Not from the zones' "party_enable": it is off for zones that are
+            # not a party mode target.
+            self.data.party_enable = self._func_status.get("party_mode")
 
         if DeviceFeature.DIMMER in self.features and "dimmer" in self._func_status and self.data.dimmer:
             self.data.dimmer.dimmer_current = self._func_status.get("dimmer")
