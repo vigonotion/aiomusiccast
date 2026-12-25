@@ -983,6 +983,9 @@ class System:
             Specifies ID. If no ID is specified, retrieve all information of
             Zone, Input, Sound program. Refer to "All ID List" for details (documentation).
         """
+        if id is None:
+            # Some devices (e.g. NX-70A) reject "?id=None" with response_code 4.
+            return System.URI["GET_NAME_TEXT"].split("?", 1)[0]
         return System.URI["GET_NAME_TEXT"].format(host="{host}", id=id)
 
     # end-of-method get_name_text
