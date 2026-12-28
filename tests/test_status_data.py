@@ -49,7 +49,7 @@ class SignalInfoTest(unittest.IsolatedAsyncioTestCase):
         device, _ = await _device("rx_a8a")
 
         assert device.data.zones["main"].signal_info == MusicCastSignalInfo(
-            format="---", sample_rate="---", bit_depth=None, bitrate=0, error=0
+            format=None, sample_rate=None, bit_depth=None, bitrate=0, error=0
         )
 
     async def test_standby(self) -> None:

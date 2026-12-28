@@ -294,9 +294,12 @@ class MusicCastZoneData:
 
 @dataclass(slots=True)
 class MusicCastSignalInfo:
-    """The audio signal a zone plays, from getSignalInfo."""
+    """The audio signal a zone plays, from getSignalInfo.
 
-    # e.g. "PCM", "MP3", "Dolby Digital"; "---" without a signal, None in standby
+    The format, sample rate and bit depth are None without a signal.
+    """
+
+    # e.g. "PCM", "MP3", "Dolby Digital"
     format: str | None = None
     # e.g. "44.1 kHz", as reported
     sample_rate: str | None = None

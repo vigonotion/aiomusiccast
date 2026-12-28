@@ -432,11 +432,12 @@ class MusicCastDevice:
         if signal_info is None:
             return
         audio = signal_info.get("audio", {})
+        # Without a signal or in standby, devices report "---" or an empty string.
+        values = {key: None if audio.get(key) in ("", "---") else audio.get(key) for key in ("format", "fs", "bit")}
         self.data.zones[zone_id].signal_info = MusicCastSignalInfo(
-            # In standby the device reports empty strings.
-            format=audio.get("format") or None,
-            sample_rate=audio.get("fs") or None,
-            bit_depth=audio.get("bit") or None,
+            format=values["format"],
+            sample_rate=values["fs"],
+            bit_depth=values["bit"],
             bitrate=audio.get("bitrate"),
             error=audio.get("error"),
         )
