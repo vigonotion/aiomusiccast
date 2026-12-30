@@ -302,7 +302,7 @@ class MusicCastSignalInfo:
     sample_rate: str | None = None
     # e.g. "16 bit", as reported (not every device reports it)
     bit_depth: str | None = None
-    # bits per second, 0 when unknown (not every device reports it)
+    # kbps, 0 when unknown (not every device reports it)
     bitrate: int | None = None
     # error code of the signal; 0 for none
     error: int | None = None
